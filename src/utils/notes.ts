@@ -32,7 +32,7 @@ export function groupNotesByDirectory(notes: CollectionEntry<'notes'>[]): NoteGr
   for (const note of notes) {
     const dir = note.id.split('/').slice(0, -1).join('/')
     const label = dir ? dir.split('/').map(capitalize).join(' / ') : '未分类'
-    const group = groups.get(dir) ?? { dir, label, notes: [] }
+    const group: NoteGroup = groups.get(dir) ?? { dir, label, notes: [] }
 
     group.notes.push({ id: note.id, title: note.data.title })
     groups.set(dir, group)
