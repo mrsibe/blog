@@ -1,0 +1,342 @@
+---
+import { getSortedFilteredNotes, groupNotesByDirectory } from '@/utils/notes'
+
+interface Props {
+  currentId?: string
+}
+
+const { currentId } = Astro.props as Props
+
+const notes = await getSortedFilteredNotes()
+const groups = groupNotesByDirectory(notes)
+---
+
+<div class="notes-sidebar" data-notes-sidebar>
+  <button
+    type="button"
+    class="notes-sidebar-toggle"
+    aria-controls="notes-sidebar-panel"
+    aria-expanded="false"
+    data-notes-sidebar-toggle
+  >
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+      <path d="M2 3.5H12M2 7H12M2 10.5H12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+    </svg>
+    笔记目录
+  </button>
+
+  <div class="notes-sidebar-scrim" data-notes-sidebar-scrim aria-hidden="true"></div>
+
+  <aside class="notes-sidebar-panel" id="notes-sidebar-panel" aria-label="笔记目录">
+    <div class="notes-sidebar-head">
+      <p>笔记目录</p>
+      <button type="button" class="notes-sidebar-close" aria-label="关闭笔记目录" data-notes-sidebar-close>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+          <path d="M3 3L11 11M11 3L3 11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <nav class="notes-sidebar-nav">
+      <a
+        class:list={['notes-sidebar-home', { active: !currentId }]}
+        href="/notes/"
+        aria-current={!currentId ? 'page' : undefined}
+      >
+        笔记概览
+      </a>
+
+      {groups.map((group) => (
+        <section class="notes-sidebar-group">
+          <h2>{group.label}</h2>
+          <ul>
+            {group.notes.map((note) => (
+              <li>
+                <a
+                  class:list={['notes-sidebar-link', { active: note.id === currentId }]}
+                  href={`/notes/${note.id}/`}
+                  aria-current={note.id === currentId ? 'page' : undefined}
+                >
+                  {note.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </nav>
+  </aside>
+</div>
+
+<script is:inline>
+  ;(() => {
+    if (window.__notesSidebar?.destroy) {
+      window.__notesSidebar.destroy()
+    }
+
+    const root = document.querySelector('[data-notes-sidebar]')
+    if (!root) return
+
+    const toggle = root.querySelector('[data-notes-sidebar-toggle]')
+    const close = root.querySelector('[data-notes-sidebar-close]')
+    const scrim = root.querySelector('[data-notes-sidebar-scrim]')
+    const nav = root.querySelector('.notes-sidebar-nav')
+    const desktop = window.matchMedia('(min-width: 1140px)')
+
+    let isOpen = false
+
+    function setOpen(open, restoreFocus = false) {
+      isOpen = open
+      root.classList.toggle('is-open', open)
+      toggle?.setAttribute('aria-expanded', String(open))
+      document.body.classList.toggle('notes-sidebar-open', open && !desktop.matches)
+
+      if (open) {
+        close?.focus()
+      } else if (restoreFocus) {
+        toggle?.focus()
+      }
+    }
+
+    function handleToggle() {
+      setOpen(!isOpen)
+    }
+
+    function handleClose() {
+      setOpen(false, true)
+    }
+
+    function handleScrim() {
+      setOpen(false)
+    }
+
+    function handleKeydown(event) {
+      if (event.key === 'Escape' && isOpen) {
+        setOpen(false, true)
+      }
+    }
+
+    function handleNavClick(event) {
+      if (event.target.closest('a') && !desktop.matches) {
+        setOpen(false)
+      }
+    }
+
+    function handleDesktopChange(event) {
+      if (event.matches) {
+        setOpen(false)
+      }
+    }
+
+    function destroy() {
+      toggle?.removeEventListener('click', handleToggle)
+      close?.removeEventListener('click', handleClose)
+      scrim?.removeEventListener('click', handleScrim)
+      nav?.removeEventListener('click', handleNavClick)
+      document.removeEventListener('keydown', handleKeydown)
+      desktop.removeEventListener('change', handleDesktopChange)
+      document.body.classList.remove('notes-sidebar-open')
+
+      if (window.__notesSidebar?.destroy === destroy) {
+        window.__notesSidebar = null
+      }
+    }
+
+    toggle?.addEventListener('click', handleToggle)
+    close?.addEventListener('click', handleClose)
+    scrim?.addEventListener('click', handleScrim)
+    nav?.addEventListener('click', handleNavClick)
+    document.addEventListener('keydown', handleKeydown)
+    desktop.addEventListener('change', handleDesktopChange)
+    document.body.classList.remove('notes-sidebar-open')
+
+    window.__notesSidebar = { destroy }
+  })()
+</script>
+
+<style>
+  .notes-sidebar {
+    position: relative;
+    z-index: 30;
+  }
+
+  .notes-sidebar-toggle {
+    position: fixed;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--text-secondary);
+    font-family: var(--sans);
+    font-size: var(--font-size-s);
+    line-height: 1;
+    letter-spacing: var(--spacing-m);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    cursor: pointer;
+    transition:
+      color 0.15s ease-out,
+      border-color 0.15s ease-out;
+  }
+
+  .notes-sidebar-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--text-tertiary);
+  }
+
+  .notes-sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgb(0 0 0 / 25%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .notes-sidebar-panel {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 50;
+    width: min(18rem, 84vw);
+    padding: var(--space-6) var(--space-5);
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.2s ease-out,
+      visibility 0.2s;
+  }
+
+  .notes-sidebar.is-open .notes-sidebar-panel {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .notes-sidebar.is-open .notes-sidebar-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .notes-sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .notes-sidebar-head p {
+    margin: 0;
+    font-size: var(--font-size-s);
+    font-weight: var(--font-weight-bold);
+    color: var(--text-primary);
+  }
+
+  .notes-sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .notes-sidebar-close:hover {
+    color: var(--text-primary);
+  }
+
+  .notes-sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .notes-sidebar-home {
+    display: block;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-size: var(--font-size-s);
+    text-decoration: none;
+    transition: color 0.15s ease-out;
+  }
+
+  .notes-sidebar-group h2 {
+    margin: 0 0 var(--space-2);
+    color: var(--text-secondary);
+    font-size: 0.6875rem;
+    font-weight: var(--font-weight-bold);
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .notes-sidebar-group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes-sidebar-group li {
+    margin: 0;
+  }
+
+  .notes-sidebar-link {
+    display: block;
+    padding: 0.1875rem 0;
+    color: var(--text-secondary);
+    font-size: var(--font-size-s);
+    line-height: 1.6;
+    text-decoration: none;
+    transition: color 0.15s ease-out;
+  }
+
+  .notes-sidebar-home.active,
+  .notes-sidebar-link.active {
+    color: var(--text-primary);
+    font-weight: var(--font-weight-bold);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .notes-sidebar-home:hover,
+    .notes-sidebar-link:hover {
+      color: var(--text-primary);
+    }
+  }
+
+  @media (min-width: 1140px) {
+    .notes-sidebar-toggle,
+    .notes-sidebar-scrim,
+    .notes-sidebar-close {
+      display: none;
+    }
+
+    .notes-sidebar-panel {
+      inset: var(--gutter-top) auto auto auto;
+      right: max(var(--space-5), calc((100vw - var(--content-width)) / 2 - 13.5rem));
+      width: 12rem;
+      max-height: calc(100vh - var(--gutter-top) - var(--space-5));
+      padding: 0;
+      border: 0;
+      background: transparent;
+      overflow-y: auto;
+      transform: none;
+      visibility: visible;
+    }
+  }
+
+  :global(body.notes-sidebar-open) {
+    overflow: hidden;
+  }
+</style>

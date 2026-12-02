@@ -12,6 +12,7 @@ const { title, description } = Astro.props
 
 <BaseLayout title={title} description={description} type="page">
   <BaseHead title={title} description={description} slot="head" />
+  <slot name="sidebar" />
   <div class="page-content">
     <GradientMask />
     <div>

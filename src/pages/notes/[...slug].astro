@@ -1,6 +1,7 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content'
 import PostLayout from '@/layouts/PostLayout.astro'
+import NotesSidebar from '@/components/widgets/NotesSidebar.astro'
 
 export async function getStaticPaths() {
   const notes = await getCollection('notes')
@@ -22,5 +23,8 @@ const contentFeatures = remarkPluginFrontmatter.contentFeatures || {}
 ---
 
 <PostLayout {...note.data} toc={toc} contentFeatures={contentFeatures}>
+  <Fragment slot="sidebar">
+    <NotesSidebar currentId={note.id} />
+  </Fragment>
   <Content />
 </PostLayout>

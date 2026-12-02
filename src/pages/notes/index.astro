@@ -1,16 +1,26 @@
 ---
 import IndexLayout from '@/layouts/IndexLayout.astro'
-import PostList from '@/components/widgets/PostList.astro'
+import NotesSidebar from '@/components/widgets/NotesSidebar.astro'
 import { themeConfig } from '@/config'
-import { getSortedFilteredNotes } from '@/utils/notes'
-
-const notes = await getSortedFilteredNotes()
-const items = notes.map((note) => ({ href: `/notes/${note.id}/`, title: note.data.title }))
 ---
 
 <IndexLayout title={`笔记 · ${themeConfig.site.title}`} description={themeConfig.site.description}>
+  <Fragment slot="sidebar">
+    <NotesSidebar />
+  </Fragment>
   <main>
-    <h1 class="sr-only">笔记</h1>
-    <PostList {items} />
+    <div class="prose notes-intro">
+      <article class="content">
+        <p>
+          这里是我在学习过程中整理的长篇笔记，主要记录工具、Web 和计算机基础。内容按主题分目录存放，方便随时回来查阅。
+        </p>
+      </article>
+    </div>
   </main>
 </IndexLayout>
+
+<style>
+  .notes-intro {
+    margin-bottom: 0;
+  }
+</style>
